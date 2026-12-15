@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TV PLUS | Smart TV</title>
+    <style>
+        :root {
+            --primary: #ff0000;
+            --primary-focus: #ff3b3b;
+            --star: #ffcc00;
+            --bg: #050505;
+            --side: #0d0d0d;
+            --panel: #161616;
+            --border: #242424;
+            --text: #ffffff;
+            --muted: #a3a3a3;
+            --sidebar-width: 370px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-size: 18px;
+        }
+
+        /* Foco visible para control remoto de TV */
+        .focusable:focus,
+        .focusable.tv-focused {
+            outline: 3px solid #ffffff;
+            outline-offset: -3px;
+            background: #242424 !important;
+            box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.55);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background-color: var(--side);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 20;
+        }
+
+        .logo {
+            padding: 18px 20px;
+            font-size: 1.85rem;
+            font-weight: 900;
+            text-align: center;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            letter-spacing: -1px;
+        }
+
+        .search-box {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--side);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 2px solid #2e2e2e;
+            background: var(--panel);
+            color: var(--text);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: var(--muted);
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            background: #1f1f1f;
+        }
+
+        .channel-container {
+            flex: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .cat-title {
+            padding: 16px 20px 8px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--primary);
+            font-weight: 800;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid #1a1a1a;
+            letter-spacing: 0.6px;
+        }
+
+        .cat-title.fav-title {
+            color: var(--star);
+        }
+
+        .item-row {
+            display: flex;
+            align-items: stretch;
+            border-bottom: 1px solid #151515;
+            min-height: 52px;
+        }
+
+        .item {
+            flex: 1;
+            padding: 14px 14px 14px 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            border-left: 5px solid transparent;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: var(--text);
+            border-top: none;
+            border-right: none;
+            border-bottom: none;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .item.active {
+            background: #1b1b1b;
+            border-left-color: var(--primary);
+            font-weight: 700;
+        }
+
+        .fav-btn {
+            width: 52px;
+            background: transparent;
+            border: none;
+            border-left: 1px solid #191919;
+            color: #666;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .fav-btn.is-fav {
+            color: var(--star);
+        }
+
+        .live-badge {
+            font-size: 0.7rem;
+            font-weight: 800;
+            background: rgba(255, 0, 0, 0.22);
+            color: #ff5c5c;
+            padding: 3px 8px;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+
+        .empty-state {
+            display: none;
+            padding: 30px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .empty-state.visible {
+            display: block;
+        }
+
+        /* Main Player Area */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .player-box {
+            flex: 1;
+            background: #000;
+            position: relative;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .controls {
+            padding: 14px 24px;
+            background: var(--side);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .controls-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .btn-tv {
+            background: #222;
+            color: #fff;
+            border: 2px solid #363636;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 700;
+            min-height: 44px;
+        }
+
+        .btn-tv.active {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .srv-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .tv-hint {
+            font-size: 0.8rem;
+            color: var(--muted);
+            text-align: right;
+        }
+
+        .footer-legal {
+            padding: 8px 20px;
+            font-size: 0.7rem;
+            color: #666;
+            background: #000;
+            text-align: center;
+        }
+
+        /* Modo TV a pantalla completa */
+        body.tv-fullscreen .sidebar,
+        body.tv-fullscreen .footer-legal,
+        body.tv-fullscreen .tv-hint {
+            display: none;
+        }
+
+        body.tv-fullscreen .controls {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(13, 13, 13, 0.92);
+            z-index: 30;
+        }
+
+        body.tv-fullscreen.controls-hidden .controls {
+            opacity: 0;
+            transform: translateY(100%);
+            pointer-events: none;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <aside id="sidebar" class="sidebar" aria-label="Canales de TV">
+        <div class="logo">TV PLUS</div>
+
+        <div class="search-box">
+            <input
+                type="search"
+                id="channel-search"
+                class="search-input focusable"
+                placeholder="Buscar canal..."
+                autocomplete="off"
+                oninput="filterChannels(this.value)"
+            >
+        </div>
+
+        <div id="channel-container" class="channel-container">
+            <div id="fav-section" style="display: none;">
+                <div class="cat-title fav-title">★ Favoritos</div>
+                <div id="fav-list"></div>
+            </div>
+
+            <div class="cat-title">Deportes Premium</div>
+            <div class="item-row" data-name="ESPN Premium"><button type="button" class="item focusable active" data-id="espnpremiumlat" data-label="ESPN Premium" data-live="1" onclick="load(this, 'espnpremiumlat', 'ESPN Premium')"><span>ESPN Premium</span><span class="live-badge">LIVE</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN Premium como favorito" onclick="toggleFavorite('espnpremiumlat', 'ESPN Premium', true)">★</button></div>
+            <div class="item-row" data-name="TUDN"><button type="button" class="item focusable" data-id="tudn" data-label="TUDN" onclick="load(this, 'tudn', 'TUDN')"><span>TUDN</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar TUDN como favorito" onclick="toggleFavorite('tudn', 'TUDN', false)">★</button></div>
+            <div class="item-row" data-name="ESPN"><button type="button" class="item focusable" data-id="espn" data-label="ESPN" onclick="load(this, 'espn', 'ESPN')"><span>ESPN</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN como favorito" onclick="toggleFavorite('espn', 'ESPN', false)">★</button></div>
+            <div class="item-row" data-name="ESPN Colombia"><button type="button" class="item focusable" data-id="espncol" data-label="ESPN Colombia" onclick="load(this, 'espncol', 'ESPN Colombia')"><span>ESPN Colombia</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN Colombia como favorito" onclick="toggleFavorite('espncol', 'ESPN Colombia', false)">★</button></div>
+            <div class="item-row" data-name="ESPN 2"><button type="button" class="item focusable" data-id="espn2" data-label="ESPN 2" onclick="load(this, 'espn2', 'ESPN 2')"><span>ESPN 2</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN 2 como favorito" onclick="toggleFavorite('espn2', 'ESPN 2', false)">★</button></div>
+            <div class="item-row" data-name="ESPN 3"><button type="button" class="item focusable" data-id="espn3" data-label="ESPN 3" onclick="load(this, 'espn3', 'ESPN 3')"><span>ESPN 3</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN 3 como favorito" onclick="toggleFavorite('espn3', 'ESPN 3', false)">★</button></div>
+            <div class="item-row" data-name="ESPN 4"><button type="button" class="item focusable" data-id="espn4" data-label="ESPN 4" onclick="load(this, 'espn4', 'ESPN 4')"><span>ESPN 4</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN 4 como favorito" onclick="toggleFavorite('espn4', 'ESPN 4', false)">★</button></div>
+            <div class="item-row" data-name="ESPN 5"><button type="button" class="item focusable" data-id="espn5" data-label="ESPN 5" onclick="load(this, 'espn5', 'ESPN 5')"><span>ESPN 5</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN 5 como favorito" onclick="toggleFavorite('espn5', 'ESPN 5', false)">★</button></div>
+            <div class="item-row" data-name="ESPN 6"><button type="button" class="item focusable" data-id="espn6" data-label="ESPN 6" onclick="load(this, 'espn6', 'ESPN 6')"><span>ESPN 6</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN 6 como favorito" onclick="toggleFavorite('espn6', 'ESPN 6', false)">★</button></div>
+            <div class="item-row" data-name="ESPN 7"><button type="button" class="item focusable" data-id="espn7" data-label="ESPN 7" onclick="load(this, 'espn7', 'ESPN 7')"><span>ESPN 7</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ESPN 7 como favorito" onclick="toggleFavorite('espn7', 'ESPN 7', false)">★</button></div>
+            <div class="item-row" data-name="DSports"><button type="button" class="item focusable" data-id="directvsports" data-label="DSports" onclick="load(this, 'directvsports', 'DSports')"><span>DSports</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar DSports como favorito" onclick="toggleFavorite('directvsports', 'DSports', false)">★</button></div>
+            <div class="item-row" data-name="DSports 2"><button type="button" class="item focusable" data-id="directvsports2" data-label="DSports 2" onclick="load(this, 'directvsports2', 'DSports 2')"><span>DSports 2</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar DSports 2 como favorito" onclick="toggleFavorite('directvsports2', 'DSports 2', false)">★</button></div>
+            <div class="item-row" data-name="DSports+"><button type="button" class="item focusable" data-id="directvsportsplus" data-label="DSports+" onclick="load(this, 'directvsportsplus', 'DSports+')"><span>DSports+</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar DSports+ como favorito" onclick="toggleFavorite('directvsportsplus', 'DSports+', false)">★</button></div>
+            <div class="item-row" data-name="Fox Sports"><button type="button" class="item focusable" data-id="foxsports" data-label="Fox Sports" onclick="load(this, 'foxsports', 'Fox Sports')"><span>Fox Sports</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Fox Sports como favorito" onclick="toggleFavorite('foxsports', 'Fox Sports', false)">★</button></div>
+            <div class="item-row" data-name="Fox Sports 2"><button type="button" class="item focusable" data-id="foxsports2" data-label="Fox Sports 2" onclick="load(this, 'foxsports2', 'Fox Sports 2')"><span>Fox Sports 2</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Fox Sports 2 como favorito" onclick="toggleFavorite('foxsports2', 'Fox Sports 2', false)">★</button></div>
+            <div class="item-row" data-name="Fox Sports México"><button type="button" class="item focusable" data-id="foxsportsmexico" data-label="Fox Sports México" onclick="load(this, 'foxsportsmexico', 'Fox Sports México')"><span>Fox Sports México</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Fox Sports México como favorito" onclick="toggleFavorite('foxsportsmexico', 'Fox Sports México', false)">★</button></div>
+            <div class="item-row" data-name="Fox Sports Premium"><button type="button" class="item focusable" data-id="foxsportspremium" data-label="Fox Sports Premium" onclick="load(this, 'foxsportspremium', 'Fox Sports Premium')"><span>Fox Sports Premium</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Fox Sports Premium como favorito" onclick="toggleFavorite('foxsportspremium', 'Fox Sports Premium', false)">★</button></div>
+            <div class="item-row" data-name="TyC Sports"><button type="button" class="item focusable" data-id="tycsports" data-label="TyC Sports" onclick="load(this, 'tycsports', 'TyC Sports')"><span>TyC Sports</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar TyC Sports como favorito" onclick="toggleFavorite('tycsports', 'TyC Sports', false)">★</button></div>
+            <div class="item-row" data-name="Liga 1"><button type="button" class="item focusable" data-id="liga1" data-label="Liga 1" onclick="load(this, 'liga1', 'Liga 1')"><span>Liga 1</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Liga 1 como favorito" onclick="toggleFavorite('liga1', 'Liga 1', false)">★</button></div>
+            <div class="item-row" data-name="Liga 1 Max"><button type="button" class="item focusable" data-id="liga1max" data-label="Liga 1 Max" onclick="load(this, 'liga1max', 'Liga 1 Max')"><span>Liga 1 Max</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Liga 1 Max como favorito" onclick="toggleFavorite('liga1max', 'Liga 1 Max', false)">★</button></div>
+            <div class="item-row" data-name="Movistar Champions"><button type="button" class="item focusable" data-id="movistarligadecampeones" data-label="Movistar Champions" onclick="load(this, 'movistarligadecampeones', 'Movistar Champions')"><span>Movistar Champions</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Movistar Champions como favorito" onclick="toggleFavorite('movistarligadecampeones', 'Movistar Champions', false)">★</button></div>
+            <div class="item-row" data-name="Movistar LaLiga"><button type="button" class="item focusable" data-id="movistarlaliga" data-label="Movistar LaLiga" onclick="load(this, 'movistarlaliga', 'Movistar LaLiga')"><span>Movistar LaLiga</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Movistar LaLiga como favorito" onclick="toggleFavorite('movistarlaliga', 'Movistar LaLiga', false)">★</button></div>
+
+            <div class="cat-title">Canales Nacionales</div>
+            <div class="item-row" data-name="Caracol TV"><button type="button" class="item focusable" data-id="caracol" data-label="Caracol TV" onclick="load(this, 'caracol', 'Caracol TV')"><span>Caracol TV</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Caracol TV como favorito" onclick="toggleFavorite('caracol', 'Caracol TV', false)">★</button></div>
+            <div class="item-row" data-name="RCN"><button type="button" class="item focusable" data-id="rcn" data-label="RCN" onclick="load(this, 'rcn', 'RCN')"><span>RCN</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar RCN como favorito" onclick="toggleFavorite('rcn', 'RCN', false)">★</button></div>
+            <div class="item-row" data-name="Azteca 7"><button type="button" class="item focusable" data-id="azteca7" data-label="Azteca 7" onclick="load(this, 'azteca7', 'Azteca 7')"><span>Azteca 7</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Azteca 7 como favorito" onclick="toggleFavorite('azteca7', 'Azteca 7', false)">★</button></div>
+            <div class="item-row" data-name="Canal 5"><button type="button" class="item focusable" data-id="canal5" data-label="Canal 5" onclick="load(this, 'canal5', 'Canal 5')"><span>Canal 5</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Canal 5 como favorito" onclick="toggleFavorite('canal5', 'Canal 5', false)">★</button></div>
+            <div class="item-row" data-name="Las Estrellas"><button type="button" class="item focusable" data-id="lasestrellas" data-label="Las Estrellas" onclick="load(this, 'lasestrellas', 'Las Estrellas')"><span>Las Estrellas</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Las Estrellas como favorito" onclick="toggleFavorite('lasestrellas', 'Las Estrellas', false)">★</button></div>
+            <div class="item-row" data-name="Latina"><button type="button" class="item focusable" data-id="latina" data-label="Latina" onclick="load(this, 'latina', 'Latina')"><span>Latina</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Latina como favorito" onclick="toggleFavorite('latina', 'Latina', false)">★</button></div>
+            <div class="item-row" data-name="ATV"><button type="button" class="item focusable" data-id="atv" data-label="ATV" onclick="load(this, 'atv', 'ATV')"><span>ATV</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar ATV como favorito" onclick="toggleFavorite('atv', 'ATV', false)">★</button></div>
+            <div class="item-row" data-name="Univisión"><button type="button" class="item focusable" data-id="univision" data-label="Univisión" onclick="load(this, 'univision', 'Univisión')"><span>Univisión</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Univisión como favorito" onclick="toggleFavorite('univision', 'Univisión', false)">★</button></div>
+            <div class="item-row" data-name="Pasiones"><button type="button" class="item focusable" data-id="pasiones" data-label="Pasiones" onclick="load(this, 'pasiones', 'Pasiones')"><span>Pasiones</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Pasiones como favorito" onclick="toggleFavorite('pasiones', 'Pasiones', false)">★</button></div>
+            <div class="item-row" data-name="TLNovelas"><button type="button" class="item focusable" data-id="tlnovelas" data-label="TLNovelas" onclick="load(this, 'tlnovelas', 'TLNovelas')"><span>TLNovelas</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar TLNovelas como favorito" onclick="toggleFavorite('tlnovelas', 'TLNovelas', false)">★</button></div>
+
+            <div class="cat-title">Cine y Series</div>
+            <div class="item-row" data-name="Star Channel"><button type="button" class="item focusable" data-id="starchannel" data-label="Star Channel" onclick="load(this, 'starchannel', 'Star Channel')"><span>Star Channel</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Star Channel como favorito" onclick="toggleFavorite('starchannel', 'Star Channel', false)">★</button></div>
+            <div class="item-row" data-name="Warner TV"><button type="button" class="item focusable" data-id="warnerchannel" data-label="Warner TV" onclick="load(this, 'warnerchannel', 'Warner TV')"><span>Warner TV</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Warner TV como favorito" onclick="toggleFavorite('warnerchannel', 'Warner TV', false)">★</button></div>
+            <div class="item-row" data-name="TNT"><button type="button" class="item focusable" data-id="tnt" data-label="TNT" onclick="load(this, 'tnt', 'TNT')"><span>TNT</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar TNT como favorito" onclick="toggleFavorite('tnt', 'TNT', false)">★</button></div>
+            <div class="item-row" data-name="TNT Series"><button type="button" class="item focusable" data-id="tntseries" data-label="TNT Series" onclick="load(this, 'tntseries', 'TNT Series')"><span>TNT Series</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar TNT Series como favorito" onclick="toggleFavorite('tntseries', 'TNT Series', false)">★</button></div>
+            <div class="item-row" data-name="TNT Novelas"><button type="button" class="item focusable" data-id="tntnovelas" data-label="TNT Novelas" onclick="load(this, 'tntnovelas', 'TNT Novelas')"><span>TNT Novelas</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar TNT Novelas como favorito" onclick="toggleFavorite('tntnovelas', 'TNT Novelas', false)">★</button></div>
+            <div class="item-row" data-name="Space"><button type="button" class="item focusable" data-id="space" data-label="Space" onclick="load(this, 'space', 'Space')"><span>Space</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Space como favorito" onclick="toggleFavorite('space', 'Space', false)">★</button></div>
+            <div class="item-row" data-name="FX"><button type="button" class="item focusable" data-id="fx" data-label="FX" onclick="load(this, 'fx', 'FX')"><span>FX</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar FX como favorito" onclick="toggleFavorite('fx', 'FX', false)">★</button></div>
+            <div class="item-row" data-name="Cinemax"><button type="button" class="item focusable" data-id="cinemax" data-label="Cinemax" onclick="load(this, 'cinemax', 'Cinemax')"><span>Cinemax</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Cinemax como favorito" onclick="toggleFavorite('cinemax', 'Cinemax', false)">★</button></div>
+            <div class="item-row" data-name="Cinecanal"><button type="button" class="item focusable" data-id="cinecanal" data-label="Cinecanal" onclick="load(this, 'cinecanal', 'Cinecanal')"><span>Cinecanal</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Cinecanal como favorito" onclick="toggleFavorite('cinecanal', 'Cinecanal', false)">★</button></div>
+            <div class="item-row" data-name="Universal TV"><button type="button" class="item focusable" data-id="universaltv" data-label="Universal TV" onclick="load(this, 'universaltv', 'Universal TV')"><span>Universal TV</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Universal TV como favorito" onclick="toggleFavorite('universaltv', 'Universal TV', false)">★</button></div>
+            <div class="item-row" data-name="Studio Universal"><button type="button" class="item focusable" data-id="studiouniversal" data-label="Studio Universal" onclick="load(this, 'studiouniversal', 'Studio Universal')"><span>Studio Universal</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Studio Universal como favorito" onclick="toggleFavorite('studiouniversal', 'Studio Universal', false)">★</button></div>
+            <div class="item-row" data-name="Multipremier"><button type="button" class="item focusable" data-id="multipremier" data-label="Multipremier" onclick="load(this, 'multipremier', 'Multipremier')"><span>Multipremier</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Multipremier como favorito" onclick="toggleFavorite('multipremier', 'Multipremier', false)">★</button></div>
+            <div class="item-row" data-name="Golden Plus"><button type="button" class="item focusable" data-id="goldenplus" data-label="Golden Plus" onclick="load(this, 'goldenplus', 'Golden Plus')"><span>Golden Plus</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Golden Plus como favorito" onclick="toggleFavorite('goldenplus', 'Golden Plus', false)">★</button></div>
+            <div class="item-row" data-name="Golden Edge"><button type="button" class="item focusable" data-id="goldenedge" data-label="Golden Edge" onclick="load(this, 'goldenedge', 'Golden Edge')"><span>Golden Edge</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Golden Edge como favorito" onclick="toggleFavorite('goldenedge', 'Golden Edge', false)">★</button></div>
+
+            <div class="cat-title">Documentales y Niños</div>
+            <div class="item-row" data-name="History"><button type="button" class="item focusable" data-id="history" data-label="History" onclick="load(this, 'history', 'History')"><span>History</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar History como favorito" onclick="toggleFavorite('history', 'History', false)">★</button></div>
+            <div class="item-row" data-name="History 2"><button type="button" class="item focusable" data-id="history2" data-label="History 2" onclick="load(this, 'history2', 'History 2')"><span>History 2</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar History 2 como favorito" onclick="toggleFavorite('history2', 'History 2', false)">★</button></div>
+            <div class="item-row" data-name="NatGeo"><button type="button" class="item focusable" data-id="natgeo" data-label="NatGeo" onclick="load(this, 'natgeo', 'NatGeo')"><span>NatGeo</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar NatGeo como favorito" onclick="toggleFavorite('natgeo', 'NatGeo', false)">★</button></div>
+            <div class="item-row" data-name="Discovery"><button type="button" class="item focusable" data-id="discoverychannel" data-label="Discovery" onclick="load(this, 'discoverychannel', 'Discovery')"><span>Discovery</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Discovery como favorito" onclick="toggleFavorite('discoverychannel', 'Discovery', false)">★</button></div>
+            <div class="item-row" data-name="Cartoon Network"><button type="button" class="item focusable" data-id="cartoonnetwork" data-label="Cartoon Network" onclick="load(this, 'cartoonnetwork', 'Cartoon Network')"><span>Cartoon Network</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Cartoon Network como favorito" onclick="toggleFavorite('cartoonnetwork', 'Cartoon Network', false)">★</button></div>
+            <div class="item-row" data-name="Tooncast"><button type="button" class="item focusable" data-id="tooncast" data-label="Tooncast" onclick="load(this, 'tooncast', 'Tooncast')"><span>Tooncast</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Tooncast como favorito" onclick="toggleFavorite('tooncast', 'Tooncast', false)">★</button></div>
+            <div class="item-row" data-name="Disney Channel"><button type="button" class="item focusable" data-id="disneychannel" data-label="Disney Channel" onclick="load(this, 'disneychannel', 'Disney Channel')"><span>Disney Channel</span></button><button type="button" class="fav-btn focusable" title="Favorito" aria-label="Marcar Disney Channel como favorito" onclick="toggleFavorite('disneychannel', 'Disney Channel', false)">★</button></div>
+
+            <div id="empty-state" class="empty-state">No se encontraron canales con ese filtro.</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="player-box">
+            <iframe
+                id="main-player"
+                src="https://embed.ksdjugfssddeports.com/embed/espnpremiumlat.php"
+                width="100%"
+                height="100%"
+                scrolling="no"
+                frameborder="0"
+                allowfullscreen="true"
+                allow="autoplay; encrypted-media; fullscreen"
+            ></iframe>
+        </div>
+
+        <div class="controls">
+            <div class="controls-left">
+                <div id="viewing">Viendo: <b>ESPN Premium</b></div>
+                <div class="srv-group">
+                    <button type="button" id="s1" class="btn-tv focusable active" onclick="srv(1)">SERVIDOR 1</button>
+                    <button type="button" id="s2" class="btn-tv focusable" onclick="srv(2)">SERVIDOR 2</button>
+                </div>
+                <button type="button" id="btn-fullscreen" class="btn-tv focusable" onclick="toggleTvFullscreen()">PANTALLA TV</button>
+            </div>
+            <div class="tv-hint">↑↓ Canales · ←→ Estrella / Servidores · OK Seleccionar</div>
+        </div>
+
+        <div class="footer-legal">
+            © TV PLUS - Contenido de terceros. Esta web solo embebe señales disponibles en la red.
+        </div>
+    </main>
+
+    <script>
+        const BASE_URL = 'https://embed.ksdjugfssddeports.com';
+        const STORAGE_KEY = 'tvplus_favorites_v2';
+        let cid = 'espnpremiumlat';
+        let hideControlsTimer = null;
+        let favorites = loadFavoritesFromStorage();
+
+        function loadFavoritesFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function saveFavoritesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+            } catch (_) {
+                // Ignorar si localStorage no está disponible en el navegador de la TV
+            }
+        }
+
+        function toggleFavorite(id, label, live) {
+            const existsIndex = favorites.findIndex(item => item.id === id);
+            if (existsIndex >= 0) {
+                favorites.splice(existsIndex, 1);
+            } else {
+                favorites.push({ id, label, live: Boolean(live) });
+            }
+            saveFavoritesToStorage();
+            renderFavorites();
+            syncStarStates();
+            filterChannels(document.getElementById('channel-search').value);
+        }
+
+        function syncStarStates() {
+            const favIds = new Set(favorites.map(f => f.id));
+            document.querySelectorAll('#channel-container .item-row').forEach(row => {
+                const btn = row.querySelector('.item');
+                const star = row.querySelector('.fav-btn');
+                if (btn && star) {
+                    const isFav = favIds.has(btn.dataset.id);
+                    star.classList.toggle('is-fav', isFav);
+                    star.title = isFav ? 'Quitar de favoritos' : 'Añadir a favoritos';
+                }
+            });
+        }
+
+        function renderFavorites() {
+            const section = document.getElementById('fav-section');
+            const list = document.getElementById('fav-list');
+            list.innerHTML = '';
+
+            if (favorites.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = '';
+            favorites.forEach(fav => {
+                const row = document.createElement('div');
+                row.className = 'item-row fav-row';
+                row.dataset.name = fav.label;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'item focusable' + (fav.id === cid ? ' active' : '');
+                btn.dataset.id = fav.id;
+                btn.dataset.label = fav.label;
+                btn.innerHTML = `<span>${fav.label}</span>` + (fav.live ? '<span class="live-badge">LIVE</span>' : '');
+                btn.onclick = function () {
+                    load(this, fav.id, fav.label);
+                };
+
+                const star = document.createElement('button');
+                star.type = 'button';
+                star.className = 'fav-btn focusable is-fav';
+                star.title = 'Quitar de favoritos';
+                star.setAttribute('aria-label', `Quitar ${fav.label} de favoritos`);
+                star.textContent = '★';
+                star.onclick = function () {
+                    toggleFavorite(fav.id, fav.label, fav.live);
+                };
+
+                row.appendChild(btn);
+                row.appendChild(star);
+                list.appendChild(row);
+            });
+        }
+
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+        }
+
+        function filterChannels(query) {
+            const q = normalizeText(query);
+            const container = document.getElementById('channel-container');
+            const emptyState = document.getElementById('empty-state');
+            let totalVisible = 0;
+
+            const favSection = document.getElementById('fav-section');
+            if (favorites.length > 0) {
+                let favVisible = 0;
+                favSection.querySelectorAll('.fav-row').forEach(row => {
+                    const name = normalizeText(row.dataset.name || row.textContent);
+                    const show = !q || name.includes(q);
+                    row.style.display = show ? '' : 'none';
+                    if (show) {
+                        favVisible++;
+                        totalVisible++;
+                    }
+                });
+                favSection.style.display = favVisible > 0 ? '' : 'none';
+            }
+
+            const categories = Array.from(container.querySelectorAll(':scope > .cat-title'));
+            categories.forEach(cat => {
+                const catText = normalizeText(cat.textContent);
+                const categoryMatches = q && catText.includes(q);
+                let visibleInCategory = 0;
+
+                let next = cat.nextElementSibling;
+                while (next && !next.classList.contains('cat-title') && next.id !== 'empty-state') {
+                    if (next.classList.contains('item-row')) {
+                        const itemName = normalizeText(next.dataset.name || next.textContent);
+                        const show = !q || categoryMatches || itemName.includes(q);
+                        next.style.display = show ? '' : 'none';
+                        if (show) {
+                            visibleInCategory++;
+                            totalVisible++;
+                        }
+                    }
+                    next = next.nextElementSibling;
+                }
+
+                cat.style.display = visibleInCategory > 0 ? '' : 'none';
+            });
+
+            emptyState.classList.toggle('visible', totalVisible === 0);
+        }
+
+        function isVisible(el) {
+            if (!el) return false;
+            const style = window.getComputedStyle(el);
+            return style.display !== 'none' && el.offsetParent !== null;
+        }
+
+        function getVisibleChannelButtons() {
+            return Array.from(document.querySelectorAll('#channel-container .item')).filter(isVisible);
+        }
+
+        function focusElement(el) {
+            if (!el) return;
+            el.focus({ preventScroll: false });
+            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            wakeControls();
+        }
+
+        function toggleTvFullscreen(forceState) {
+            const nextState = typeof forceState === 'boolean'
+                ? forceState
+                : !document.body.classList.contains('tv-fullscreen');
+
+            document.body.classList.toggle('tv-fullscreen', nextState);
+            document.getElementById('btn-fullscreen').textContent = nextState ? 'SALIR PANTALLA TV' : 'PANTALLA TV';
+
+            if (nextState) {
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+                wakeControls();
+                const s1 = document.getElementById('s1');
+                if (s1) s1.focus();
+            } else {
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+                document.body.classList.remove('controls-hidden');
+                const activeItem = document.querySelector('#channel-container .item.active');
+                if (activeItem && isVisible(activeItem)) {
+                    focusElement(activeItem);
+                }
+            }
+        }
+
+        function wakeControls() {
+            document.body.classList.remove('controls-hidden');
+            clearTimeout(hideControlsTimer);
+            if (document.body.classList.contains('tv-fullscreen')) {
+                hideControlsTimer = setTimeout(() => {
+                    document.body.classList.add('controls-hidden');
+                }, 4000);
+            }
+        }
+
+        function load(el, id, name) {
+            cid = id;
+            document.getElementById('viewing').innerHTML = 'Viendo: <b>' + name + '</b>';
+            document.querySelectorAll('#channel-container .item').forEach(i => {
+                i.classList.toggle('active', i.dataset.id === id);
+            });
+            srv(1);
+            wakeControls();
+        }
+
+        function srv(n) {
+            const p = document.getElementById('main-player');
+            const serverFolder = (n === 1) ? 'embed' : 'embed2';
+            p.src = `${BASE_URL}/${serverFolder}/${cid}.php`;
+
+            document.getElementById('s1').classList.toggle('active', n === 1);
+            document.getElementById('s2').classList.toggle('active', n === 2);
+            wakeControls();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            wakeControls();
+            const active = document.activeElement;
+            const visibleItems = getVisibleChannelButtons();
+            const isInSearch = active && active.id === 'channel-search';
+            const isInItem = active && active.classList.contains('item');
+            const isInStar = active && active.classList.contains('fav-btn');
+            const isInControls = active && active.closest('.controls');
+
+            if (e.key === 'ArrowDown') {
+                if (isInSearch && visibleItems.length > 0) {
+                    e.preventDefault();
+                    focusElement(visibleItems[0]);
+                } else if (isInItem || isInStar) {
+                    e.preventDefault();
+                    const row = active.closest('.item-row');
+                    const rows = Array.from(document.querySelectorAll('#channel-container .item-row')).filter(isVisible);
+                    const idx = rows.indexOf(row);
+                    if (idx >= 0 && idx < rows.length - 1) {
+                        const target = rows[idx + 1].querySelector(isInStar ? '.fav-btn' : '.item');
+                        focusElement(target);
+                    }
+                } else if (isInControls && visibleItems.length > 0) {
+                    e.preventDefault();
+                    focusElement(visibleItems[0]);
+                }
+            } else if (e.key === 'ArrowUp') {
+                if (isInItem || isInStar) {
+                    e.preventDefault();
+                    const row = active.closest('.item-row');
+                    const rows = Array.from(document.querySelectorAll('#channel-container .item-row')).filter(isVisible);
+                    const idx = rows.indexOf(row);
+                    if (idx > 0) {
+                        const target = rows[idx - 1].querySelector(isInStar ? '.fav-btn' : '.item');
+                        focusElement(target);
+                    } else {
+                        focusElement(document.getElementById('channel-search'));
+                    }
+                }
+            } else if (e.key === 'ArrowRight') {
+                if (isInItem) {
+                    e.preventDefault();
+                    const star = active.closest('.item-row')?.querySelector('.fav-btn');
+                    if (star) focusElement(star);
+                } else if (isInStar) {
+                    e.preventDefault();
+                    focusElement(document.getElementById('s1'));
+                } else if (isInControls) {
+                    const buttons = Array.from(document.querySelectorAll('.controls .btn-tv'));
+                    const bIdx = buttons.indexOf(active);
+                    if (bIdx >= 0 && bIdx < buttons.length - 1) {
+                        e.preventDefault();
+                        focusElement(buttons[bIdx + 1]);
+                    }
+                }
+            } else if (e.key === 'ArrowLeft') {
+                if (isInStar) {
+                    e.preventDefault();
+                    const itemBtn = active.closest('.item-row')?.querySelector('.item');
+                    if (itemBtn) focusElement(itemBtn);
+                } else if (isInControls) {
+                    const buttons = Array.from(document.querySelectorAll('.controls .btn-tv'));
+                    const bIdx = buttons.indexOf(active);
+                    if (bIdx > 0) {
+                        e.preventDefault();
+                        focusElement(buttons[bIdx - 1]);
+                    } else if (visibleItems.length > 0) {
+                        e.preventDefault();
+                        const currentActive = document.querySelector('#channel-container .item.active');
+                        focusElement((currentActive && isVisible(currentActive)) ? currentActive : visibleItems[0]);
+                    }
+                }
+            } else if (e.key === 'Escape' || e.key === 'Backspace') {
+                if (!isInSearch && document.body.classList.contains('tv-fullscreen')) {
+                    e.preventDefault();
+                    toggleTvFullscreen(false);
+                }
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderFavorites();
+            syncStarStates();
+            const firstItem = document.querySelector('#channel-container .item');
+            if (firstItem) firstItem.focus();
+        });
+    </script>
+</body>
+</html>
